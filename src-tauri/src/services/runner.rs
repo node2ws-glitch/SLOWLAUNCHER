@@ -417,6 +417,90 @@ fn merge_inherited_version_metadata(
     }
 }
 
+
+async fn ensure_slowclient_hud(
+    minecraft_version: &str,
+    version_json: &serde_json::Value,
+    game_dir: &Path,
+    app_handle: &AppHandle,
+) -> Result<(), String> {
+    let is_fabric = version_json
+        .get("libraries")
+        .and_then(|value| value.as_array())
+        .map(|libraries| libraries.iter().any(|library| {
+            library.get("name")
+                .and_then(|name| name.as_str())
+                .map(|name| name.starts_with("net.fabricmc:fabric-loader:"))
+                .unwrap_or(false)
+        }))
+        .unwrap_or(false);
+
+    if !is_fabric {
+        return Ok(());
+    }
+
+    // Never guess compatibility. This first published build targets Fabric + MC 1.21.1 only.
+    if minecraft_version != "1.21.1" {
+        let _ = app_handle.emit("minecraft:run-log", serde_json::json!({
+            "type": "info",
+            "msg": format!("SlowClient HUD: no verified build for Minecraft {} yet; continuing without it.", minecraft_version)
+        }));
+        return Ok(());
+    }
+
+    const HUD_VERSION: &str = "0.1.0";
+    const HUD_FILE: &str = "slowclient-hud-0.1.0.jar";
+    const RELEASE_BASE: &str = "https://github.com/node2ws-glitch/SLOWLAUNCHER/releases/download/slowclient-hud-v0.1.0";
+
+    let mods_dir = game_dir.join("mods");
+    fs::create_dir_all(&mods_dir).map_err(|error| error.to_string())?;
+    let target = mods_dir.join(HUD_FILE);
+    let checksum_url = format!("{}/{}.sha256", RELEASE_BASE, HUD_FILE);
+    let jar_url = format!("{}/{}", RELEASE_BASE, HUD_FILE);
+    let client = reqwest::Client::new();
+
+    let checksum_response = client.get(&checksum_url).send().await
+        .map_err(|error| format!("Could not check SlowClient HUD checksum: {}", error))?;
+    if !checksum_response.status().is_success() {
+        return Err(format!("SlowClient HUD release {} is not published yet (checksum HTTP {}).", HUD_VERSION, checksum_response.status()));
+    }
+    let checksum_text = checksum_response.text().await.map_err(|error| error.to_string())?;
+    let expected_hash = checksum_text.split_whitespace().next()
+        .ok_or("SlowClient HUD checksum file is empty")?
+        .to_lowercase();
+
+    if target.is_file() {
+        let existing = fs::read(&target).map_err(|error| error.to_string())?;
+        let actual = format!("{:x}", sha2::Sha256::digest(&existing));
+        if actual == expected_hash {
+            let _ = app_handle.emit("minecraft:run-log", serde_json::json!({
+                "type": "info", "msg": "SlowClient HUD is up to date."
+            }));
+            return Ok(());
+        }
+    }
+
+    let response = client.get(&jar_url).send().await
+        .map_err(|error| format!("Could not download SlowClient HUD: {}", error))?;
+    if !response.status().is_success() {
+        return Err(format!("SlowClient HUD download failed: HTTP {}", response.status()));
+    }
+    let bytes = response.bytes().await.map_err(|error| error.to_string())?;
+    let actual_hash = format!("{:x}", sha2::Sha256::digest(&bytes));
+    if actual_hash != expected_hash {
+        return Err("SlowClient HUD download failed SHA-256 verification; refusing to install it.".to_string());
+    }
+
+    let temporary = mods_dir.join(format!("{}.download", HUD_FILE));
+    fs::write(&temporary, &bytes).map_err(|error| error.to_string())?;
+    fs::rename(&temporary, &target).map_err(|error| error.to_string())?;
+
+    let _ = app_handle.emit("minecraft:run-log", serde_json::json!({
+        "type": "info", "msg": format!("Installed/updated SlowClient HUD {} for Minecraft 1.21.1.", HUD_VERSION)
+    }));
+    Ok(())
+}
+
 pub async fn launch_minecraft(
     opts: serde_json::Value,
     app_handle: AppHandle,
@@ -552,6 +636,13 @@ pub async fn launch_minecraft(
                 version_str, required_java, required_java
             ));
         }
+    }
+
+    if let Err(error) = ensure_slowclient_hud(&base_version, &version_json, &game_dir, &app_handle).await {
+        let _ = app_handle.emit("minecraft:run-log", serde_json::json!({
+            "type": "warn",
+            "msg": format!("SlowClient HUD was not installed: {}. Minecraft will launch without it.", error)
+        }));
     }
 
     prepare_assets(&version_json, &mc_root, &app_handle).await?;

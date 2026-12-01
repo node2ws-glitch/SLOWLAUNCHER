@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "modId": "slowclient",
+  "displayName": "SlowClient HUD",
+  "artifacts": [
+    {
+      "loader": "fabric",
+      "minecraftVersions": ["1.21.1"],
+      "artifactPath": "client-mod/fabric/build/libs/slowclient-hud-0.1.0.jar",
+      "status": "initial-build-pending",
+      "minimumJava": 21,
+      "requiredMods": ["fabric-api"]
+    }
+  ],
+  "policy": {
+    "installOnlyExactMinecraftVersion": true,
+    "installOnlyMatchingLoader": true,
+    "neverInstallUnknownCompatibility": true
+  }
+}
