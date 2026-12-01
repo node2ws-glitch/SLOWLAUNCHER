@@ -69,7 +69,7 @@ public final class SlowClientHud implements ClientModInitializer {
             width = Math.max(width, client.textRenderer.getWidth(line));
         }
         int panelWidth = width + 18;
-        int panelHeight = lines.length * lineHeight + 12;
+        int panelHeight = lines.size() * lineHeight + 12;
         context.fill(x, y, x + panelWidth, y + panelHeight, 0xB9101726);
         context.fill(x, y, x + 2, y + panelHeight, 0xFF38A6FF);
         context.fill(x + 2, y, x + panelWidth, y + 2, 0xFFFFD43B);
