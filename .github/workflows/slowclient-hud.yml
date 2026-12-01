@@ -13,9 +13,12 @@ on:
       - "client-mod/fabric/**"
       - ".github/workflows/slowclient-hud.yml"
   workflow_dispatch:
+  push:
+    tags:
+      - "slowclient-hud-v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-fabric-hud:
@@ -32,6 +35,21 @@ jobs:
       - name: Build SlowClient Fabric HUD
         working-directory: client-mod/fabric
         run: gradle build --no-daemon
+      - name: Create HUD checksum
+        if: startsWith(github.ref, 'refs/tags/slowclient-hud-v')
+        working-directory: client-mod/fabric
+        run: sha256sum build/libs/slowclient-hud-*.jar > build/libs/slowclient-hud-0.1.0.jar.sha256
+
+      - name: Publish versioned HUD release
+        if: startsWith(github.ref, 'refs/tags/slowclient-hud-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SlowClient HUD ${{ github.ref_name }}
+          files: |
+            client-mod/fabric/build/libs/slowclient-hud-*.jar
+            client-mod/fabric/build/libs/slowclient-hud-*.jar.sha256
+          generate_release_notes: true
+
       - name: Upload HUD JAR
         uses: actions/upload-artifact@v4
         with:
