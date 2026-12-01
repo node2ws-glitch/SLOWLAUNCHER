@@ -9,13 +9,12 @@ on:
     branches:
       - main
       - rebrand/slowclient-yellow-blue
+    tags:
+      - "slowclient-hud-v*"
     paths:
       - "client-mod/fabric/**"
       - ".github/workflows/slowclient-hud.yml"
   workflow_dispatch:
-  push:
-    tags:
-      - "slowclient-hud-v*"
 
 permissions:
   contents: write
