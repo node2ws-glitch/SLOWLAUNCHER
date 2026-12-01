@@ -15,6 +15,16 @@ Backend commands added in this branch: `skins_list`, `skins_import`, `skins_set_
 
 ## 2. Version-aware HUD
 
+### First client-mod implementation
+- Added a standalone Fabric client mod project under `client-mod/fabric`.
+- First target: Minecraft Java 1.21.1 + Fabric Loader 0.16.x + Fabric API + Java 21.
+- HUD currently displays a SlowClient panel with FPS, XYZ coordinates, ping, and optional dimension.
+- Right Shift toggles the HUD.
+- `config/slowclient-hud.json` supports module visibility and panel x/y position.
+- Added a GitHub Actions workflow to build and upload the Fabric HUD JAR on relevant changes.
+- This first build is not yet CI-verified and does not mean every Minecraft version or loader is supported.
+
+### Version-aware rollout
 - Resolve the exact Minecraft game version, mod loader, and loader version from the selected profile/instance at every launch.
 - Resolve a SlowClient HUD build only when its declared game-version and loader compatibility match.
 - Never install a guessed or incompatible JAR. Cache builds by game version + loader + HUD build version and verify download hashes before installation.
