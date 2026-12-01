@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "slowclient",
+  "version": "${version}",
+  "name": "SlowClient HUD",
+  "description": "The official SlowClient HUD for supported Minecraft Fabric clients.",
+  "authors": ["LightingPlays"],
+  "contact": {
+    "homepage": "https://github.com/node2ws-glitch/SLOWLAUNCHER",
+    "sources": "https://github.com/node2ws-glitch/SLOWLAUNCHER"
+  },
+  "license": "GPL-2.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.lightingplays.slowclient.SlowClientHud"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
