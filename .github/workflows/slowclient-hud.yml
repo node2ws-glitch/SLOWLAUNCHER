@@ -1,0 +1,38 @@
+name: SlowClient HUD Mod
+
+on:
+  pull_request:
+    paths:
+      - "client-mod/fabric/**"
+      - ".github/workflows/slowclient-hud.yml"
+  push:
+    branches:
+      - main
+      - rebrand/slowclient-yellow-blue
+    paths:
+      - "client-mod/fabric/**"
+      - ".github/workflows/slowclient-hud.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-fabric-hud:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build SlowClient Fabric HUD
+        working-directory: client-mod/fabric
+        run: gradle build --no-daemon
+      - name: Upload HUD JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: slowclient-hud-fabric-minecraft-1.21.1
+          path: client-mod/fabric/build/libs/slowclient-hud-*.jar
+          if-no-files-found: error
