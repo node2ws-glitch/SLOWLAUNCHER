@@ -15,14 +15,16 @@ import org.lwjgl.glfw.GLFW;
 public final class SlowClientHud implements ClientModInitializer {
     private static boolean visible = true;
     private static KeyBinding toggleKey;
+    private static HudConfig config;
 
     @Override
     public void onInitializeClient() {
+        config = HudConfig.load();
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.slowclient.toggle_hud",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_SHIFT,
-            KeyBinding.Category.MISC
+            "key.categories.misc"
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -41,8 +43,8 @@ public final class SlowClientHud implements ClientModInitializer {
     private static void renderHud(MinecraftClient client, DrawContext context) {
         if (client.player == null || client.world == null) return;
 
-        int x = 8;
-        int y = 8;
+        int x = config.x;
+        int y = config.y;
         int lineHeight = 12;
         int fps = client.getCurrentFps();
         String coords = String.format("XYZ  %.1f / %.1f / %.1f",
@@ -54,14 +56,14 @@ public final class SlowClientHud implements ClientModInitializer {
             if (entry != null) ping = "Ping  " + entry.getLatency() + " ms";
         }
 
-        String[] lines = {
-            "SLOWCLIENT",
-            "FPS  " + fps,
-            coords,
-            ping,
-            "World  " + dimension
-        };
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        lines.add("SLOWCLIENT");
+        if (config.showFps) lines.add("FPS  " + fps);
+        if (config.showCoordinates) lines.add(coords);
+        if (config.showPing) lines.add(ping);
+        if (config.showDimension) lines.add("World  " + dimension);
 
+        if (lines.size() == 1) return;
         int width = 0;
         for (String line : lines) {
             width = Math.max(width, client.textRenderer.getWidth(line));
